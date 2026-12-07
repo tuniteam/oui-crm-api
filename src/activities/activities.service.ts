@@ -35,6 +35,7 @@ import {
 import {
   ACTIVITY_REFS,
   ActivityWithRefs,
+  activityListOrderBy,
   activityTypeLabel,
   assertPlanned,
   buildActivityWhere,
@@ -82,7 +83,7 @@ export class ActivitiesService {
         where,
         skip: paginationSkip(page, limit),
         take: limit,
-        orderBy: [{ date: 'desc' }, { time: 'desc' }],
+        orderBy: activityListOrderBy(filters.status),
         include: ACTIVITY_REFS,
       }),
     ]);
@@ -228,7 +229,8 @@ export class ActivitiesService {
           status: ActivityStatus.DONE,
           report: dto.report,
           result: dto.result ?? null,
-          completedAt: dto.completedAt ? new Date(dto.completedAt) : new Date(),
+          // Server time only: the client cannot backdate a completion (SPEC-25 D2).
+          completedAt: new Date(),
         },
         include: ACTIVITY_REFS,
       });
@@ -267,7 +269,8 @@ export class ActivitiesService {
     const cancelled = await this.prisma.$transaction(async (tx) => {
       const row = await tx.activity.update({
         where: { id },
-        data: { status: ActivityStatus.CANCELLED },
+        // Server time only, like completedAt (SPEC-25 D4).
+        data: { status: ActivityStatus.CANCELLED, cancelledAt: new Date() },
         include: ACTIVITY_REFS,
       });
       await recomputeActivityMarks(tx, existing.organizationId);

@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsISO8601, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { ACTIVITY_TYPE_MAX_LENGTH, REPORT_MAX_LENGTH } from '../activities.constants';
 
 export class CompleteActivityDto {
@@ -14,9 +14,4 @@ export class CompleteActivityDto {
   @IsString()
   @MaxLength(ACTIVITY_TYPE_MAX_LENGTH)
   result?: string;
-
-  @ApiPropertyOptional({ example: '2026-09-15T15:30:00.000Z', description: 'Defaults to now' })
-  @IsOptional()
-  @IsISO8601()
-  completedAt?: string;
 }
