@@ -38,8 +38,8 @@ export class SearchContactDto {
   @ApiProperty({ example: 'cmtj…' })
   id: string;
 
-  @ApiProperty({ example: 'Marie' })
-  firstName: string;
+  @ApiPropertyOptional({ example: 'Marie', nullable: true })
+  firstName: string | null;
 
   @ApiProperty({ example: 'Durand' })
   lastName: string;

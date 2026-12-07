@@ -4,6 +4,14 @@ import { apiError } from '@/common/api-error';
 import { ContactDto } from './dto/response-contact.dto';
 
 /**
+ * A contact may have a last name only (SPEC-23): an absent, empty or blank first name is stored
+ * as null — one representation of "no first name", never an empty string.
+ */
+export function blankFirstNameToNull(value: unknown): unknown {
+  return typeof value === 'string' && value.trim() === '' ? null : value;
+}
+
+/**
  * 404 CONTACT_NOT_FOUND for an unknown, deleted or other-project contact (no leak). The
  * organization comes along: the caller needs it for the geographic-access check.
  */

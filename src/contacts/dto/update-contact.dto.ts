@@ -1,10 +1,12 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { IsBoolean, IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { USER_NAME_MAX_LENGTH } from '@/common/constants/app.constants';
 import { IsOptionalNotNull } from '@/common/decorators/optional-not-null.decorator';
+import { blankFirstNameToNull } from '../contacts.utils';
 import { CIVILITY_MAX_LENGTH, EMAIL_MAX_LENGTH, NOTES_MAX_LENGTH, PHONE_MAX_LENGTH, ROLE_MAX_LENGTH } from '../contacts.constants';
 
-/** Optional free-text fields accept null to be cleared; names never do. */
+/** Optional free-text fields accept null to be cleared, the first name included (SPEC-23); the last name never. */
 export class UpdateContactDto {
   @ApiPropertyOptional({ example: 'M.', nullable: true })
   @IsOptional()
@@ -12,12 +14,12 @@ export class UpdateContactDto {
   @MaxLength(CIVILITY_MAX_LENGTH)
   civility?: string | null;
 
-  @ApiPropertyOptional({ example: 'Hélène' })
-  @IsOptionalNotNull()
+  @ApiPropertyOptional({ example: 'Hélène', nullable: true, description: 'null, empty or blank clears it' })
+  @Transform(({ value }) => blankFirstNameToNull(value))
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(USER_NAME_MAX_LENGTH)
-  firstName?: string;
+  firstName?: string | null;
 
   @ApiPropertyOptional({ example: 'Lemarchand' })
   @IsOptionalNotNull()

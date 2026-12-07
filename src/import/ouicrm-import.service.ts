@@ -256,7 +256,7 @@ export class OuicrmImportService {
             orgId,
             data: {
               civility: extracted.civility,
-              firstName: '',
+              firstName: null,
               lastName: extracted.lastName,
               phone: extracted.phone,
               isPrimary: !(orgId ? primaryOrgIds.has(orgId) : false),

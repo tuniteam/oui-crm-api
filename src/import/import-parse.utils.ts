@@ -155,6 +155,15 @@ export function normalizeOrgKey(department: string, name: string): string {
   return `${department}::${flat}`;
 }
 
+/**
+ * Contact duplicate key of the generic import: organization + first name + last name, case
+ * ignored. A missing first name counts as a value of its own (SPEC-23): "Dupont" and
+ * "Jean Dupont" in the same organization are two contacts.
+ */
+export function contactDuplicateKey(organizationId: string, firstName: string | null, lastName: string): string {
+  return `${organizationId}::${(firstName ?? '').toLowerCase()} ${lastName.toLowerCase()}`;
+}
+
 /** Active referential keys by category — the ONE loader every import profile validates against. */
 export async function loadReferenceKeys(
   db: { referenceItem: { findMany: (args: unknown) => Promise<{ category: string; key: string }[]> } },

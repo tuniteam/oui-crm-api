@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { IsBoolean, IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { USER_NAME_MAX_LENGTH } from '@/common/constants/app.constants';
+import { blankFirstNameToNull } from '../contacts.utils';
 import { CIVILITY_MAX_LENGTH, EMAIL_MAX_LENGTH, NOTES_MAX_LENGTH, PHONE_MAX_LENGTH, ROLE_MAX_LENGTH } from '../contacts.constants';
 
 export class CreateContactDto {
@@ -10,11 +12,12 @@ export class CreateContactDto {
   @MaxLength(CIVILITY_MAX_LENGTH)
   civility?: string;
 
-  @ApiProperty({ example: 'Hélène' })
+  @ApiPropertyOptional({ example: 'Hélène', nullable: true, description: 'Optional: empty or blank is stored as null' })
+  @Transform(({ value }) => blankFirstNameToNull(value))
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(USER_NAME_MAX_LENGTH)
-  firstName: string;
+  firstName?: string | null;
 
   @ApiProperty({ example: 'Lemarchand' })
   @IsString()
