@@ -44,6 +44,7 @@ export class ExportsService {
     const where: Prisma.OrganizationWhereInput = buildOrganizationWhere(
       projectId,
       (dto.filters ?? {}) as BulkFiltersDto,
+      this.scopeService.whereFullAccess(ctx) as Prisma.OrganizationWhereInput,
       brackets,
     );
     mergeVisibilityWhere(where, ctx, this.scopeService);

@@ -82,7 +82,12 @@ export class OrganizationsService {
     // La grille est lue d'abord : elle sert au libellé de strate de chaque ligne, et au filtre
     // `bracket` qui traduit ce libellé en intervalle de population (SPEC-16 §3).
     const brackets = await loadActiveBrackets(this.prisma, projectId);
-    const where: Prisma.OrganizationWhereInput = buildOrganizationWhere(projectId, filters, brackets);
+    const where: Prisma.OrganizationWhereInput = buildOrganizationWhere(
+      projectId,
+      filters,
+      this.scopeService.whereFullAccess(ctx) as Prisma.OrganizationWhereInput,
+      brackets,
+    );
     mergeVisibilityWhere(where, ctx, this.scopeService);
 
     const [total, rows] = await Promise.all([
@@ -163,6 +168,7 @@ export class OrganizationsService {
       ? buildOrganizationWhere(
           projectId,
           dto.filters ?? {},
+          this.scopeService.whereFullAccess(ctx) as Prisma.OrganizationWhereInput,
           dto.filters?.bracket ? await loadActiveBrackets(this.prisma, projectId) : [],
         )
       : { projectId, id: { in: dto.ids } };
