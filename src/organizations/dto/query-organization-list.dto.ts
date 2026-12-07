@@ -75,6 +75,14 @@ export class OrganizationListQueryDto extends PaginationQueryDto {
   salesRepId?: string;
 
   @ApiPropertyOptional({
+    description: 'Keeps the organizations linked to this campaign; an unknown or other-project campaign gives an empty list (SPEC-24)',
+    example: 'cjld2cjxh0000qzrmn831i7rn',
+  })
+  @IsOptional()
+  @IsCuid()
+  campaignId?: string;
+
+  @ApiPropertyOptional({
     example: '1 001 – 2 500 hab.',
     description: 'Exact label of a bracket of the active pricing grid — unknown label answers 400',
   })

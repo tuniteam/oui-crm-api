@@ -259,6 +259,8 @@ export interface OrganizationFilters {
   bracket?: string;
   /** MONDAY..SUNDAY — la mairie déclare une ouverture ce jour-là (SPEC-16 §4). */
   openOn?: string;
+  /** Organismes rattachés à cette campagne (SPEC-24). */
+  campaignId?: string;
 }
 
 /**
@@ -328,6 +330,8 @@ export function buildOrganizationWhere(
   if (filters.leadSource) and.push({ leadSource: filters.leadSource });
   if (filters.tag) and.push({ tags: { has: filters.tag } });
   if (filters.salesRepId) and.push({ salesRepId: filters.salesRepId });
+  // Une campagne inconnue ou d'un autre projet ne rattache aucun organisme : liste vide (SPEC-24).
+  if (filters.campaignId) and.push({ campaigns: { some: { campaignId: filters.campaignId } } });
   if (filters.salesStatus) and.push({ salesStatus: filters.salesStatus });
   if (filters.customerStatus) and.push({ customerStatus: filters.customerStatus });
   if (filters.priority) and.push({ priority: filters.priority });
