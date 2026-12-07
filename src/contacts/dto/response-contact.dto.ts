@@ -8,8 +8,8 @@ export class ContactDto {
   @ApiPropertyOptional({ example: 'Mme', nullable: true })
   civility: string | null;
 
-  @ApiProperty({ example: 'Hélène' })
-  firstName: string;
+  @ApiPropertyOptional({ example: 'Hélène', nullable: true })
+  firstName: string | null;
 
   @ApiProperty({ example: 'Lemarchand' })
   lastName: string;

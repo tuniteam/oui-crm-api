@@ -11,6 +11,7 @@ import {
   ReportBuilder,
   SheetRow,
   cellBool,
+  contactDuplicateKey,
   loadReferenceKeys,
   normalizeOrgKey,
   splitList,
@@ -132,7 +133,7 @@ export class GenericImportService {
       byKey.set(normalizeOrgKey(org.department, org.name), entry);
     }
     const contactKeys = new Set(
-      existingContacts.map((c) => `${c.organizationId}::${c.firstName.toLowerCase()} ${c.lastName.toLowerCase()}`),
+      existingContacts.map((c) => contactDuplicateKey(c.organizationId, c.firstName, c.lastName)),
     );
 
     const creates: OrgRowPlan[] = [];
@@ -341,7 +342,8 @@ export class GenericImportService {
       report.error(CONTACT_SHEET, row.row, IMPORT_ROW_CODES[code], message, field);
       return null;
     };
-    for (const field of ['organization', 'department', 'firstName', 'lastName'] as const) {
+    // The first name is optional (SPEC-23 D2): a contact may have a last name only.
+    for (const field of ['organization', 'department', 'lastName'] as const) {
       if (!c[field]) return fail('MISSING_REQUIRED', `Column ${field} is required`, field);
     }
     const department = padDepartment(c.department);
@@ -352,7 +354,7 @@ export class GenericImportService {
       return fail('ORGANIZATION_NOT_FOUND', `${c.organization} (${department}) is neither in the file nor in the base`, 'organization');
     }
 
-    if (existing && ctx.contactKeys.has(`${existing.id}::${c.firstName.toLowerCase()} ${c.lastName.toLowerCase()}`)) {
+    if (existing && ctx.contactKeys.has(contactDuplicateKey(existing.id, c.firstName || null, c.lastName))) {
       report.skipped(IMPORT_RESOURCES.CONTACTS);
       return null;
     }
@@ -377,7 +379,7 @@ export class GenericImportService {
       orgId: existing?.id ?? null,
       data: {
         civility: c.civility || null,
-        firstName: c.firstName,
+        firstName: c.firstName || null,
         lastName: c.lastName,
         role: c.role || null,
         email: c.email || null,

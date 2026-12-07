@@ -11,6 +11,7 @@ import { AuthenticatedUser } from '@/auth/interfaces/authenticated-user.interfac
 import { apiError } from '@/common/api-error';
 import { buildPaginationMeta, paginationSkip } from '@/common/dto/pagination.dto';
 import { formatDateField, parseDayOrThrow, todayUtc } from '@/common/utils/date.utils';
+import { fullName } from '@/common/utils/user.utils';
 import { PrismaService } from '@/prisma/prisma.service';
 import { ScopeService } from '@/scopes/scope.service';
 import { loadScopeContext } from '@/scopes/scopes.utils';
@@ -382,7 +383,7 @@ export class ActivitiesService {
         time: row.time,
         title: activityTypeLabel(labels, row.type),
         subtitle:
-          [row.contact ? `${row.contact.firstName} ${row.contact.lastName}` : null, row.location]
+          [row.contact ? fullName(row.contact) : null, row.location]
             .filter(Boolean)
             .join(' — ') || null,
         organization: { id: row.organization.id, name: row.organization.name },
