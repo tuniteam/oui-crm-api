@@ -278,19 +278,62 @@ export function bracketPopulationFilter(
   return bracket.max === null ? { gte: bracket.min } : { gte: bracket.min, lte: bracket.max };
 }
 
+/** Below this many digits, a number would match thousands of phones (SPEC-26). */
+export const PHONE_SEARCH_MIN_DIGITS = 4;
+const PHONE_INPUT = /^\+?[0-9][0-9 .-]*$/;
+
+/**
+ * SPEC-26 D1 — phones are stored as typed, 99.8 % as "04 74 24 03 08": a phone-like input is
+ * searched in two forms, its digits run together and grouped by pairs. `[]` when the input is not
+ * a phone (letters) or too short.
+ */
+export function phoneSearchForms(rawSearch: string): string[] {
+  const search = rawSearch.trim();
+  if (!PHONE_INPUT.test(search)) return [];
+  let digits = search.replace(/\D/g, '');
+  if (search.startsWith('+33')) digits = `0${digits.slice(2)}`;
+  if (digits.length < PHONE_SEARCH_MIN_DIGITS) return [];
+  const pairs = digits.replace(/(\d{2})(?=\d)/g, '$1 ');
+  return pairs === digits ? [digits] : [digits, pairs];
+}
+
 /**
  * The one definition of "search an organization by text" (US-01-01 list AND US-01-12 global
- * search — closure review L1): name, city, and SIRET when the input is numeric.
+ * search — closure review L1): name, city, and SIRET when the input is numeric — on every visible
+ * record. SPEC-26: email, phone and contacts (name, email, phones) too, but only on records the
+ * caller fully accesses (`fullAccess`, from ScopeService.whereFullAccess): a RESTRICTED record is
+ * never found by data it hides.
  */
-export function organizationSearchOr(rawSearch: string): Prisma.OrganizationWhereInput[] {
+export function organizationSearchOr(
+  rawSearch: string,
+  fullAccess: Prisma.OrganizationWhereInput,
+): Prisma.OrganizationWhereInput[] {
   const search = rawSearch.trim();
   const digits = search.replace(/\s/g, '');
-  const or: Prisma.OrganizationWhereInput[] = [
-    { name: { contains: search, mode: 'insensitive' } },
-    { city: { contains: search, mode: 'insensitive' } },
-  ];
+  const text = { contains: search, mode: 'insensitive' as const };
+  const or: Prisma.OrganizationWhereInput[] = [{ name: text }, { city: text }];
   // A SIRET is 14 digits: only a numeric input can match one.
   if (/^[0-9]+$/.test(digits)) or.push({ siret: { startsWith: digits } });
+
+  const phones = phoneSearchForms(search);
+  const contactOr: Prisma.ContactWhereInput[] = [
+    { firstName: text },
+    { lastName: text },
+    { email: text },
+    ...phones.flatMap((form) => [{ phone: { contains: form } }, { mobile: { contains: form } }]),
+  ];
+  or.push({
+    AND: [
+      fullAccess,
+      {
+        OR: [
+          { email: text },
+          ...phones.map((form) => ({ phone: { contains: form } })),
+          { contacts: { some: { OR: contactOr } } },
+        ],
+      },
+    ],
+  });
   return or;
 }
 
@@ -301,6 +344,8 @@ export function organizationSearchOr(rawSearch: string): Prisma.OrganizationWher
 export function buildOrganizationWhere(
   projectId: string,
   filters: OrganizationFilters,
+  /** ScopeService.whereFullAccess(ctx) — bounds the SPEC-26 search criteria. Required on purpose. */
+  fullAccess: Prisma.OrganizationWhereInput,
   /** Strates de la grille active — requises seulement si `filters.bracket` est posé. */
   brackets: PopulationBracket[] = [],
 ): Prisma.OrganizationWhereInput {
@@ -316,7 +361,7 @@ export function buildOrganizationWhere(
   }
 
   if (filters.search) {
-    and.push({ OR: organizationSearchOr(filters.search) });
+    and.push({ OR: organizationSearchOr(filters.search, fullAccess) });
   }
 
   // A region is a set of departments: pushed down to SQL, never filtered in memory.

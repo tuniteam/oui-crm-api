@@ -44,8 +44,10 @@ export class SearchService {
     term: string,
     ctx: Awaited<ReturnType<typeof loadScopeContext>>,
   ): Promise<SearchOrgDto[]> {
-    // The one search fragment, shared with the list (US-01-01) — same fields, same SIRET rule
-    const where: Prisma.OrganizationWhereInput = { projectId, OR: organizationSearchOr(term) };
+    // The one search fragment, shared with the list (US-01-01) — same fields, same SIRET rule,
+    // same full-access bound on the hidden data (SPEC-26)
+    const fullAccess = this.scopeService.whereFullAccess(ctx) as Prisma.OrganizationWhereInput;
+    const where: Prisma.OrganizationWhereInput = { projectId, OR: organizationSearchOr(term, fullAccess) };
     mergeVisibilityWhere(where, ctx, this.scopeService);
     const rows = await this.prisma.organization.findMany({
       where,
