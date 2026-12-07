@@ -826,6 +826,8 @@ model Activity {
   report      String?
   result      String?        @db.VarChar(60) // clé du référentiel ACTIVITY_RESULT
   completedAt DateTime?      @map("completed_at")
+  /// Heure serveur de l'annulation (SPEC-25 D4) ; completedAt reste réservé à la réalisation.
+  cancelledAt DateTime?      @map("cancelled_at")
 
   /// Estampille d'import (revue de clôture L1) : l'annulation d'un lot retire aussi les
   /// actions créées sur des fiches préexistantes — même contrat que Contact.

@@ -47,6 +47,26 @@ export function assertPlanned(activity: Activity): void {
     throw apiError.conflict('ACTIVITY_ALREADY_CLOSED');
 }
 
+/**
+ * Order of `GET /activities` (SPEC-25). Always total — id breaks the last ties, so pages never
+ * overlap.
+ * - Upcoming (`status=PLANNED`, D3): the next one first — day, then hour (no hour = end of day).
+ * - Otherwise, history (D1): latest day first; within a day, latest entered first.
+ */
+export function activityListOrderBy(
+  status?: ActivityStatus,
+): Prisma.ActivityOrderByWithRelationInput[] {
+  if (status === ActivityStatus.PLANNED) {
+    return [
+      { date: 'asc' },
+      { time: { sort: 'asc', nulls: 'last' } },
+      { createdAt: 'asc' },
+      { id: 'asc' },
+    ];
+  }
+  return [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }];
+}
+
 export function buildActivityWhere(
   projectId: string,
   filters: Pick<
@@ -153,6 +173,7 @@ export function mapToActivity(
       : null,
     campaign: row.campaign,
     completedAt: row.completedAt,
+    cancelledAt: row.cancelledAt,
   };
 }
 

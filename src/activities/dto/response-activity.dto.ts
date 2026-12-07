@@ -70,10 +70,13 @@ export class ActivityDto {
 
   @ApiPropertyOptional({ example: null, nullable: true })
   completedAt: Date | null;
+
+  @ApiPropertyOptional({ example: null, nullable: true, description: 'Server time of the cancellation (SPEC-25)' })
+  cancelledAt: Date | null;
 }
 
 export class ActivitiesListResponseDto {
-  @ApiProperty({ type: [ActivityDto], description: 'Newest date first' })
+  @ApiProperty({ type: [ActivityDto], description: 'History: newest date first, latest entered first within a day; status=PLANNED: next first, by hour (SPEC-25)' })
   data: ActivityDto[];
 
   @ApiProperty({ type: PaginationMetaDto })
