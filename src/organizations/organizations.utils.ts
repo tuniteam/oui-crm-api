@@ -350,13 +350,19 @@ const NULLABLE_SORT_FIELDS: OrganizationSortField[] = [
 /**
  * Postgres places NULLs first on a DESC sort: sorting by population descending would open
  * with the records that have no population at all. Empty values always go last instead.
+ *
+ * Ties on the sorted column are broken by id, ascending whatever the direction (SPEC-22 §3):
+ * without it Postgres may order them differently from one query to the next, and walking the
+ * list page by page would skip or repeat a record.
  */
 export function buildOrganizationOrderBy(
   sort: OrganizationSortField = DEFAULT_ORGANIZATION_SORT,
   order: 'asc' | 'desc' = 'asc',
-): Prisma.OrganizationOrderByWithRelationInput {
-  if (NULLABLE_SORT_FIELDS.includes(sort)) return { [sort]: { sort: order, nulls: 'last' } };
-  return { [sort]: order };
+): Prisma.OrganizationOrderByWithRelationInput[] {
+  const column: Prisma.OrganizationOrderByWithRelationInput = NULLABLE_SORT_FIELDS.includes(sort)
+    ? { [sort]: { sort: order, nulls: 'last' } }
+    : { [sort]: order };
+  return [column, { id: 'asc' }];
 }
 
 // ---- payload validators (US-01-02/03 — promised by the handoff, enforced here) -----------
